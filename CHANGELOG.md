@@ -10,6 +10,13 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+### Fixed
+
+- Memory growth: the dates of the tasks were formatted with a new
+  `Intl.DateTimeFormat` at each call, whose native memory is freed late; the
+  container grew every minute until the 256 MB sandbox stopped it. Formatters
+  are now created once and reused.
+
 ## [1.0.0] - 2026-11-10
 
 ### Added

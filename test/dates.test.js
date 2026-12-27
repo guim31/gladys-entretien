@@ -5,7 +5,14 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { addPeriod, daysBetween, formatDate, localDate, parseDate } from '../src/tasks/dates.js';
+import {
+  addPeriod,
+  dateFormatter,
+  daysBetween,
+  formatDate,
+  localDate,
+  parseDate,
+} from '../src/tasks/dates.js';
 import { taskStatus, validPeriod } from '../src/tasks/model.js';
 
 test('a month later keeps the day, or takes the last day of a shorter month', () => {
@@ -100,4 +107,13 @@ test('the status of a task: due soon within the notice, overdue the day after', 
   const late = taskStatus(task, '2026-11-21');
   assert.equal(late.overdue && !late.soon && late.daysLeft === -1, true);
   assert.equal(taskStatus(task, '2025-11-20').life, 100);
+});
+
+test('date formatters are created once per locale and options, not at every call', () => {
+  const options = { timeZone: 'Europe/Paris', year: 'numeric' };
+  assert.equal(dateFormatter('fr', options), dateFormatter('fr', { ...options }));
+  assert.notEqual(dateFormatter('fr', options), dateFormatter('de', options));
+  assert.throws(() => dateFormatter('fr', { timeZone: 'Not/AZone' }), RangeError);
+  assert.equal(localDate(Date.UTC(2026, 11, 31, 23, 30), 'Europe/Paris'), '2027-01-01');
+  assert.equal(formatDate('2026-03-14', 'fr'), '14/03/2026');
 });

@@ -13,6 +13,23 @@ const DAY_MS = 86_400_000;
 export const UNITS = ['days', 'weeks', 'months', 'years'];
 
 const pad = (value) => String(value).padStart(2, '0');
+
+// One formatter per (locale, options), reused: each new Intl.DateTimeFormat
+// holds about 25 kB of native ICU memory that the garbage collector frees late,
+// and the minute timer formats dates for every task, so a fresh formatter per
+// call made the container grow until the 256 MB sandbox killed it.
+const formatters = new Map();
+
+export function dateFormatter(locale, options) {
+  const key = `${locale}|${JSON.stringify(options)}`;
+  let formatter = formatters.get(key);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(locale, options); // an invalid zone throws, nothing cached
+    formatters.set(key, formatter);
+  }
+  return formatter;
+}
+
 const fromUtc = (date) =>
   `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}`;
 
@@ -37,7 +54,7 @@ const toUtc = (date) => {
  */
 export function localDate(now, timeZone) {
   const values = Object.fromEntries(
-    new Intl.DateTimeFormat('en-GB', {
+    dateFormatter('en-GB', {
       timeZone,
       year: 'numeric',
       month: '2-digit',
@@ -138,7 +155,7 @@ export function formatDate(date, language) {
   if (!isDate(date)) {
     return '';
   }
-  return new Intl.DateTimeFormat(language === 'en' ? 'en-US' : language, {
+  return dateFormatter(language === 'en' ? 'en-US' : language, {
     timeZone: 'UTC',
     day: '2-digit',
     month: '2-digit',
